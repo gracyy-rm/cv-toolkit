@@ -1,9 +1,9 @@
 {
-    "image_path": "assets/images/traffic_light.jpg",
+    "image_path": "../assets/images/traffic_light.jpg",
     "image_width": 3240,
     "image_height": 4050,
     "predictions": [
-        "Day"
+        "Not Vehicle"
     ],
     "confidence_scores": [
         0.97

@@ -1,0 +1,7 @@
+{
+    "image_path": "../assets/test_sample/g.jpg",
+    "image_width": 900,
+    "image_height": 600,
+    "labels": ["dog"]
+
+}

@@ -1,0 +1,30 @@
+{
+    "image_id": "China_Drone_000017",
+    "image_path": "../assets/detection/images/China_Drone_000017.jpg",
+    "image_width": 512,
+    "image_height": 512,
+    "predictions": [
+        {
+            "class_id": 1,
+            "label": "Transverse crack",
+            "confidence": 0.5666,
+            "bbox": [
+                48.6,
+                352.67,
+                192.84,
+                378.08
+            ]
+        },
+        {
+            "class_id": 3,
+            "label": "other corruption",
+            "confidence": 0.1496,
+            "bbox": [
+                185.2,
+                0.0,
+                242.8,
+                475.41
+            ]
+        }
+    ]
+}

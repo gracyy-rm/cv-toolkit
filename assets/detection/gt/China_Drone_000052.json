@@ -1,0 +1,18 @@
+{
+    "image_id": "China_Drone_000052",
+    "image_path": "../assets/detection/images/China_Drone_000052.jpg",
+    "image_width": 512,
+    "image_height": 512,
+    "annotations": [
+        {
+            "class_id": 1,
+            "label": "Transverse crack",
+            "bbox": [
+                467.0,
+                267.0,
+                512.0,
+                370.0
+            ]
+        }
+    ]
+}

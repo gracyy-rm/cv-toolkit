@@ -2,6 +2,7 @@ import copy
 import json
 import operator
 import random
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Optional
@@ -18,6 +19,9 @@ try:
 except ImportError:
     def tqdm(iterable, *args, **kwargs):
         return iterable
+
+
+__all__ = ["ImageEvaluator", "DatasetEvaluator"]
 
 
 def _resolve_class_ids(class_names, label_mapping):
@@ -38,14 +42,27 @@ def _resolve_class_ids(class_names, label_mapping):
             c_lower = c.strip().lower()
             if c_lower in name_to_cid:
                 target_class_ids.add(name_to_cid[c_lower])
+            else:
+                warnings.warn(f"Unknown class name {c!r}; available classes: {sorted(name_to_cid)}", stacklevel=3)
     return target_class_ids
+
+
+def _check_metric(metric_type, valid_metrics):
+    """Normalise ``metric_type`` and fail loudly instead of silently falling back to IoU."""
+    metric = str(metric_type).lower().strip()
+    if metric not in valid_metrics:
+        raise ValueError(f"metric_type must be one of {tuple(valid_metrics)}, got {metric_type!r}")
+    return metric
 
 
 class ImageEvaluator:
 
+    _TASK_NAME = "DETECTION"  # overridden by subclasses (e.g. segmentation) for table titles
+    _VALID_METRICS = ("iou", "ios")  # overlap metrics this evaluator can compute
+
     def __init__(self, gt_path_or_data, pred_path_or_data, threshold=0.5, metric_type="iou"):
         self.threshold = threshold
-        self.metric_type = metric_type.lower().strip()
+        self.metric_type = _check_metric(metric_type, self._VALID_METRICS)
 
         if isinstance(gt_path_or_data, (str, Path)):
             self.gt_path = Path(gt_path_or_data)
@@ -361,13 +378,14 @@ class ImageEvaluator:
 
         return results
 
-    def get_stat(self, threshold=0.5, metric_type=None, confidence_thresholds=None, return_stat=True):
+    def get_stat(self, threshold=None, metric_type=None, confidence_thresholds=None, return_stat=True):
         if confidence_thresholds is None:
             confidence_thresholds = [0.25, 0.5, 0.75]
 
-        self.threshold = threshold
+        if threshold is not None:
+            self.threshold = threshold
         if metric_type is not None:
-            self.metric_type = metric_type.lower().strip()
+            self.metric_type = _check_metric(metric_type, self._VALID_METRICS)
 
         metric_name = self.metric_type.upper()
         overall_results = []
@@ -436,7 +454,7 @@ class ImageEvaluator:
                 for result in overall_results
             ]
 
-            print(f"\nSINGLE-IMAGE OVERALL DETECTION METRICS ({metric_name}@{self.threshold})\n")
+            print(f"\nSINGLE-IMAGE OVERALL {self._TASK_NAME} METRICS ({metric_name}@{self.threshold})\n")
             print(tabulate(overall_table, headers=headers, tablefmt="grid"))
 
             per_class_table = [
@@ -456,7 +474,7 @@ class ImageEvaluator:
                 for result in per_class_results
             ]
 
-            print(f"\nSINGLE-IMAGE PER-CLASS DETECTION METRICS ({metric_name}@{self.threshold})\n")
+            print(f"\nSINGLE-IMAGE PER-CLASS {self._TASK_NAME} METRICS ({metric_name}@{self.threshold})\n")
             print(tabulate(
                 per_class_table,
                 headers=["Confidence", "Class Name", *headers[1:]],
@@ -619,11 +637,16 @@ class DatasetEvaluator:
         "!=": operator.ne,
     }
 
+    _VALID_METRICS = ImageEvaluator._VALID_METRICS
+
     def __init__(self, gt_dir, pred_dir, threshold=0.5, metric_type="iou", num_workers: Optional[int] = None):
         self.gt_dir = Path(gt_dir)
         self.pred_dir = Path(pred_dir)
+        for directory in (self.gt_dir, self.pred_dir):
+            if not directory.is_dir():
+                raise FileNotFoundError(f"Directory not found: {directory}")
         self.threshold = threshold
-        self.metric_type = metric_type.lower().strip()
+        self.metric_type = _check_metric(metric_type, self._VALID_METRICS)
         self.num_workers = num_workers
 
         self.image_files = self._discover_pairs()
@@ -636,6 +659,7 @@ class DatasetEvaluator:
         self.ap_df = None
         self.map_50_95 = None
         self.map_50 = None
+        self.map_at_threshold = None
         self.all_image_object = {}
         self.results = None
 
@@ -646,6 +670,16 @@ class DatasetEvaluator:
             pred_path = self.pred_dir / f"{image_id}.json"
             if pred_path.exists():
                 pairs[image_id] = (gt_path, pred_path)
+
+        # Unpaired files are skipped, which silently changes the dataset that is evaluated: say so.
+        missing_pred = sorted(p.stem for p in self.gt_dir.glob("*.json") if p.stem not in pairs)
+        missing_gt = sorted(p.stem for p in self.pred_dir.glob("*.json") if p.stem not in pairs)
+        if missing_pred:
+            warnings.warn(f"{len(missing_pred)} GT file(s) have no prediction file and are NOT evaluated "
+                          f"(e.g. {missing_pred[:3]}).", stacklevel=3)
+        if missing_gt:
+            warnings.warn(f"{len(missing_gt)} prediction file(s) have no GT file and are NOT evaluated "
+                          f"(e.g. {missing_gt[:3]}).", stacklevel=3)
         return pairs
 
     @staticmethod
@@ -776,13 +810,13 @@ class DatasetEvaluator:
         img_eval.get_stat(threshold=thresh, metric_type=metric_t, confidence_thresholds=conf_threshs, return_stat=False)
         return image_id, img_eval
 
-    def get_stat(self, threshold=0.5, metric_type=None, confidence_thresholds=None, return_stat=True, num_workers=None):
+    def get_stat(self, threshold=None, metric_type=None, confidence_thresholds=None, return_stat=True, num_workers=None):
         if confidence_thresholds is None:
             confidence_thresholds = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 0.9]
 
-        self.threshold = round(float(threshold), 4)
+        self.threshold = round(float(self.threshold if threshold is None else threshold), 4)
         if metric_type is not None:
-            self.metric_type = metric_type.lower().strip()
+            self.metric_type = _check_metric(metric_type, self._VALID_METRICS)
 
         workers = num_workers if num_workers is not None else self.num_workers
 
@@ -861,9 +895,10 @@ class DatasetEvaluator:
             })
 
         valid_aps = [r["ap"] for r in ap_results if r["ap"] is not None]
-        map_50 = float(np.mean(valid_aps)) if valid_aps else 0.0
+        map_at_threshold = float(np.mean(valid_aps)) if valid_aps else 0.0
 
         map_scores = []
+        map_50 = 0.0
         for t in map_thresholds:
             t_aps = []
             for cid in sorted_cids:
@@ -875,9 +910,12 @@ class DatasetEvaluator:
                     t_aps.append(ap_t)
             if t_aps:
                 map_scores.append(float(np.mean(t_aps)))
+                if t == 0.5:
+                    map_50 = map_scores[-1]
         map_50_95 = float(np.mean(map_scores)) if map_scores else 0.0
 
         # Fixed Flaw 4: Keep instance attributes synchronized
+        self.map_at_threshold = map_at_threshold
         self.map_50 = map_50
         self.map_50_95 = map_50_95
 
@@ -886,6 +924,7 @@ class DatasetEvaluator:
             "overall": overall_results,
             "per_class": per_class_results,
             "ap": ap_results,
+            "map_at_threshold": map_at_threshold,
             "map_50": map_50,
             "map_50_95": map_50_95,
         }
@@ -924,10 +963,11 @@ class DatasetEvaluator:
             print(f"\nDATASET-LEVEL AP ({metric_name})\n")
             print(tabulate(self.ap_df.values, headers=self.ap_df.columns, tablefmt="grid"))
             print(f"\nDATASET-LEVEL mAP ({metric_name})\n")
-            print(tabulate([
-                [f"mAP@{self.threshold}", round(map_50, 4)],
-                ["mAP@0.5:0.95", round(map_50_95, 4)],
-            ], headers=["Metric", "Score"], tablefmt="grid"))
+            map_rows = [[f"mAP@{self.threshold}", round(map_at_threshold, 4)]]
+            if self.threshold != 0.5:
+                map_rows.append(["mAP@0.5", round(map_50, 4)])
+            map_rows.append(["mAP@0.5:0.95", round(map_50_95, 4)])
+            print(tabulate(map_rows, headers=["Metric", "Score"], tablefmt="grid"))
 
         return None
 
@@ -940,12 +980,19 @@ class DatasetEvaluator:
             self.get_stat(return_stat=False)
 
         target_class_ids = _resolve_class_ids(class_names, self.label_mapping)
+        if target_class_ids is None:      # class_names=None means every class
+            target_class_ids = set(self.label_mapping)
 
         metric_key = metric.lower().strip()
         if metric_key == "f1":
             metric_key = "f1_score"
-        elif metric_key in ("iou", "ios", "overlap"):
+        elif metric_key in ("iou", "ios", "dice", "overlap"):
             metric_key = "mean_score"
+
+        if metric_key not in ("precision", "recall", "f1_score", "mean_score", "tp", "fp", "fn"):
+            raise ValueError(
+                f"Unsupported metric '{metric}'. Use one of: precision, recall, f1, iou/ios/dice/overlap, tp, fp, fn."
+            )
 
         filtered_objects = {}
         for image_id, img_obj in self.all_image_object.items():
@@ -987,6 +1034,7 @@ class DatasetEvaluator:
         new_evaluator.per_class_df = None
         new_evaluator.ap_df = None
         new_evaluator.map_50 = None
+        new_evaluator.map_at_threshold = None
         new_evaluator.map_50_95 = None
         new_evaluator.results = None
         return new_evaluator

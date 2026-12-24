@@ -1,0 +1,8 @@
+{
+    "image_path": "../assets/test_sample/g.jpg",
+    "image_width": 900,
+    "image_height": 600,
+    "predictions": ["cat"],
+    "confidence_scores": [0.85]
+}
+

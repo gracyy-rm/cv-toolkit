@@ -1,0 +1,18 @@
+{
+    "image_id": "China_Drone_000053",
+    "image_path": "../assets/detection/images/China_Drone_000053.jpg",
+    "image_width": 512,
+    "image_height": 512,
+    "annotations": [
+        {
+            "class_id": 2,
+            "label": "Alligator crack",
+            "bbox": [
+                365.0,
+                1.0,
+                470.0,
+                128.0
+            ]
+        }
+    ]
+}
