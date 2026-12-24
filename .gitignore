@@ -1,6 +1,15 @@
 __pycache__/
-*.pyc
-.vscode/
-check.ipynb
-*.egg-info/
+*.py[cod]
 
+*.egg-info/
+build/
+dist/
+
+.venv/
+venv/
+
+.ipynb_checkpoints/
+
+# local scratch / editor files
+check.ipynb
+.vscode/

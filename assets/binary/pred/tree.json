@@ -1,9 +1,9 @@
 {
-    "image_path": "assets/images/tree.jpg",
+    "image_path": "../assets/images/tree.jpg",
     "image_width": 3741,
     "image_height": 2494,
     "predictions": [
-        "Day"
+        "Not Vehicle"
     ],
     "confidence_scores": [
         0.96

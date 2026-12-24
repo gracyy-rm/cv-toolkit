@@ -1,21 +1,27 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cvcore" # This is the name you will use for 'pip install'
+name = "cvcore"
 version = "0.1.0"
-description = "A functional library for computer vision, object detection, and image segmentation operations."
+description = "A computer vision utility library for image processing, visualization, and evaluation metrics."
 readme = "README.md"
-requires-python = ">=3.8"
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "Operating System :: OS Independent",
+requires-python = ">=3.9"
+license = {text = "MIT"}
+
+authors = [
+    {name = "Gracy Yadav"}
 ]
+
 dependencies = [
     "numpy",
     "opencv-python",
-    "matplotlib"
+    "Pillow",
+    "matplotlib",
+    "pandas",
+    "tabulate",
+    "tqdm"
 ]
 
 [tool.setuptools.packages.find]

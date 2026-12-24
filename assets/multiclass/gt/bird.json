@@ -1,5 +1,5 @@
 {
-    "image_path": "assets/images/bird.jpg",
+    "image_path": "../assets/images/bird.jpg",
     "image_width": 4912,
     "image_height": 3264,
     "labels": [

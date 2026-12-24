@@ -1,0 +1,19 @@
+{
+    "image_id": "China_Drone_000052",
+    "image_path": "../assets/detection/images/China_Drone_000052.jpg",
+    "image_width": 512,
+    "image_height": 512,
+    "predictions": [
+        {
+            "class_id": 0,
+            "label": "Longitudinal crack",
+            "confidence": 0.342,
+            "bbox": [
+                461.31,
+                250.07,
+                512.0,
+                509.46
+            ]
+        }
+    ]
+}

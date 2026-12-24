@@ -1,0 +1,18 @@
+{
+    "image_id": "Czech_003025",
+    "image_path": "../assets/detection/images/Czech_003025.jpg",
+    "image_width": 600,
+    "image_height": 600,
+    "annotations": [
+        {
+            "class_id": 1,
+            "label": "Transverse crack",
+            "bbox": [
+                98.99969999999999,
+                426.9999,
+                168.9999,
+                461.0001
+            ]
+        }
+    ]
+}

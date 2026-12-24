@@ -1,5 +1,5 @@
 {
-    "image_path": "assets/images/bicycle.jpg",
+    "image_path": "../assets/images/bicycle.jpg",
     "image_width": 3376,
     "image_height": 6000,
     "predictions": [

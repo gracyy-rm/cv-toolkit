@@ -2,9 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
 import cv2
-from ..image_operations import blend
-
-from ..image_operations import load_image
+from ..image_operations import blend, load_image
 
 #plotting-plot - done 
 #plot_image_row - change -done
@@ -63,49 +61,54 @@ def image_row(**images):
     if n_images == 1:
         axes = [axes]
 
-    for ax, (title, image) in zip(axes, images.items()):
+    try:
+        for ax, (title, image) in zip(axes, images.items()):
 
-        # Load image if a path is provided
-        if isinstance(image, (str, Path)):
-            image = load_image(image)
+            # Load image if a path is provided
+            if isinstance(image, (str, Path)):
+                image = load_image(image)
 
-        # Validate input type
-        elif not isinstance(image, np.ndarray):
-            raise TypeError(
-                f"Invalid input for '{title}'. "
-                "Expected a NumPy ndarray, str, or pathlib.Path."
-            )
+            # Validate input type
+            elif not isinstance(image, np.ndarray):
+                raise TypeError(
+                    f"Invalid input for '{title}'. "
+                    "Expected a NumPy ndarray, str, or pathlib.Path."
+                )
 
-        # Validate image is not empty
-        if image.size == 0:
-            raise ValueError(
-                f"Image '{title}' is empty."
-            )
+            # Validate image is not empty
+            if image.size == 0:
+                raise ValueError(
+                    f"Image '{title}' is empty."
+                )
 
-        # Validate image dimensions
-        if image.ndim not in (2, 3):
-            raise ValueError(
-                f"Image '{title}' must be a 2D or 3D NumPy array."
-            )
+            # Validate image dimensions
+            if image.ndim not in (2, 3):
+                raise ValueError(
+                    f"Image '{title}' must be a 2D or 3D NumPy array."
+                )
 
-        # Validate channel count for color images
-        if image.ndim == 3 and image.shape[2] not in (3, 4):
-            raise ValueError(
-                f"Image '{title}' must have 3 (RGB) or 4 (RGBA) channels."
-            )
-        is_grayscale = (image.ndim == 2) or (image.ndim == 3 and image.shape[2] == 1)
-        cmap_val = "gray" if is_grayscale else None
+            # Validate channel count for color images
+            if image.ndim == 3 and image.shape[2] not in (1, 3, 4):
+                raise ValueError(
+                    f"Image '{title}' must have 3 (RGB) or 4 (RGBA) channels."
+                )
+            is_grayscale = (image.ndim == 2) or (image.ndim == 3 and image.shape[2] == 1)
+            cmap_val = "gray" if is_grayscale else None
 
-        # Squeeze out the trailing channel dimension if it's (H, W, 1) so matplotlib accepts it
-        if image.ndim == 3 and image.shape[2] == 1:
-            image = np.squeeze(image, axis=2)
+            # Squeeze out the trailing channel dimension if it's (H, W, 1) so matplotlib accepts it
+            if image.ndim == 3 and image.shape[2] == 1:
+                image = np.squeeze(image, axis=2)
 
-        ax.imshow(image, cmap=cmap_val)
-        # --------------------------------
+            ax.imshow(image, cmap=cmap_val)
+            # --------------------------------
         
-        ax.set_title(title)
-        ax.axis("off")
+            ax.set_title(title)
+            ax.axis("off")
         
+
+    except Exception:
+        plt.close(fig)  # do not leave an empty figure behind
+        raise
 
     plt.tight_layout()
     plt.show()
@@ -236,45 +239,50 @@ def image_grid(images, rows, cols, titles=None):
     # can be accessed using a single loop, regardless of the grid shape.
     axes = np.array(axes).flatten()
 
-    for ax, image, title in zip(axes, images, titles):
+    try:
+        for ax, image, title in zip(axes, images, titles):
 
-        # Load image from path
-        if isinstance(image, (str, Path)):
-            image = load_image(image)
+            # Load image from path
+            if isinstance(image, (str, Path)):
+                image = load_image(image)
 
-        # Validate image type
-        elif not isinstance(image, np.ndarray):
-            raise TypeError(
-                f"Invalid image for '{title}'. "
-                "Expected a NumPy ndarray, str, or pathlib.Path."
-            )
+            # Validate image type
+            elif not isinstance(image, np.ndarray):
+                raise TypeError(
+                    f"Invalid image for '{title}'. "
+                    "Expected a NumPy ndarray, str, or pathlib.Path."
+                )
 
-        # Validate image
-        if image.size == 0:
-            raise ValueError(
-                f"Image '{title}' is empty."
-            )
+            # Validate image
+            if image.size == 0:
+                raise ValueError(
+                    f"Image '{title}' is empty."
+                )
 
-        if image.ndim not in (2, 3):
-            raise ValueError(
-                f"Image '{title}' must be a 2D or 3D NumPy array."
-            )
+            if image.ndim not in (2, 3):
+                raise ValueError(
+                    f"Image '{title}' must be a 2D or 3D NumPy array."
+                )
 
-        if image.ndim == 3 and image.shape[2] not in (3, 4):
-            raise ValueError(
-                f"Image '{title}' must have 3 (RGB) or 4 (RGBA) channels."
-            )
-        is_grayscale = (image.ndim == 2) or (image.ndim == 3 and image.shape[2] == 1)
-        cmap_val = "gray" if is_grayscale else None
+            if image.ndim == 3 and image.shape[2] not in (1, 3, 4):
+                raise ValueError(
+                    f"Image '{title}' must have 3 (RGB) or 4 (RGBA) channels."
+                )
+            is_grayscale = (image.ndim == 2) or (image.ndim == 3 and image.shape[2] == 1)
+            cmap_val = "gray" if is_grayscale else None
 
-        # Squeeze out single trailing channel dimensions if it's (H, W, 1)
-        if image.ndim == 3 and image.shape[2] == 1:
-            image = np.squeeze(image, axis=2)
+            # Squeeze out single trailing channel dimensions if it's (H, W, 1)
+            if image.ndim == 3 and image.shape[2] == 1:
+                image = np.squeeze(image, axis=2)
 
-        ax.imshow(image, cmap=cmap_val)
+            ax.imshow(image, cmap=cmap_val)
 
-        ax.set_title(title)
-        ax.axis("off")
+            ax.set_title(title)
+            ax.axis("off")
+
+    except Exception:
+        plt.close(fig)  # do not leave an empty figure behind
+        raise
 
     # Hide unused subplots
     for ax in axes[len(images):]:
@@ -352,7 +360,7 @@ def bbox(image, bboxes, labels):
             "Image must be a 2D or 3D NumPy array."
         )
 
-    if image.ndim == 3 and image.shape[2] not in (3, 4):
+    if image.ndim == 3 and image.shape[2] not in (1, 3, 4):
         raise ValueError(
             "Image must have 3 (RGB) or 4 (RGBA) channels."
         )
@@ -384,8 +392,14 @@ def bbox(image, bboxes, labels):
             "'labels' and 'bboxes' must have the same length."
         )
 
-    # Create a copy so the original image remains unchanged
-    annotated_image = image.copy()
+    # Create a copy so the original image remains unchanged.
+    # Grayscale images are converted to RGB, otherwise the green box would be drawn
+    # with only its first channel value (0 = black) and be invisible.
+    if image.ndim == 3 and image.shape[2] == 1:
+        image = image[..., 0]
+    annotated_image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB) if image.ndim == 2 else image.copy()
+    # on RGBA the colour needs an opaque alpha, otherwise the box is fully transparent
+    color = (0, 255, 0, 255) if annotated_image.shape[2] == 4 else (0, 255, 0)
 
     for index, (box, label) in enumerate(zip(bboxes, labels)):
 
@@ -427,7 +441,7 @@ def bbox(image, bboxes, labels):
             annotated_image,
             (x, y),
             (x + width, y + height),
-            (0, 255, 0),
+            color,
             2
         )
 
@@ -438,19 +452,12 @@ def bbox(image, bboxes, labels):
             (x, max(y - 10, 0)),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
-            (0, 255, 0),
+            color,
             2,
             cv2.LINE_AA
         )
-    is_grayscale = (annotated_image.ndim == 2) or (annotated_image.ndim == 3 and annotated_image.shape[2] == 1)
-    cmap_val = "gray" if is_grayscale else None
-
-    # Strip out single channel wrappers like (H, W, 1) so matplotlib renders cleanly
-    if annotated_image.ndim == 3 and annotated_image.shape[2] == 1:
-        annotated_image = np.squeeze(annotated_image, axis=2)
-
     plt.figure(figsize=(8, 8))
-    plt.imshow(annotated_image, cmap=cmap_val)
+    plt.imshow(annotated_image)
 
     plt.axis("off")
     plt.show()
@@ -458,10 +465,6 @@ def bbox(image, bboxes, labels):
 # segments
 #bbox_flag=true - more acuurate position of the mask 
 #type = outline,filled,both 
-from pathlib import Path
-import numpy as np
-import cv2
-import matplotlib.pyplot as plt
 
 def segment(image, masks, labels, bbox_flag=False, segment_type="fill"):
     """
@@ -505,7 +508,7 @@ def segment(image, masks, labels, bbox_flag=False, segment_type="fill"):
     if image.size == 0:
         raise ValueError("Image is empty.")
         
-    if image.ndim not in (2, 3) or (image.ndim == 3 and image.shape[2] not in (3, 4)):
+    if image.ndim not in (2, 3) or (image.ndim == 3 and image.shape[2] not in (1, 3, 4)):
         raise ValueError("Image must be a 2D or a 3-4 channel 3D NumPy array.")
 
     if not isinstance(masks, (list, tuple)) or not isinstance(labels, (list, tuple)):
@@ -524,6 +527,14 @@ def segment(image, masks, labels, bbox_flag=False, segment_type="fill"):
         raise ValueError("'segment_type' must be one of: 'fill', 'outline', or 'both'.")
     
     # --- 2. Setup Canvas & Palettes ---
+    # The overlay colours are RGB: grayscale is expanded to RGB and the alpha channel of RGBA is dropped.
+    if image.ndim == 3 and image.shape[2] == 1:
+        image = image[..., 0]
+    if image.ndim == 2:
+        image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    elif image.shape[2] == 4:
+        image = image[..., :3]
+    image = np.ascontiguousarray(image)
     segmented_image = image.copy()
     overlay = np.zeros_like(segmented_image)
     
@@ -554,22 +565,17 @@ def segment(image, masks, labels, bbox_flag=False, segment_type="fill"):
             # Fill the mask onto the overlay layer
             overlay[binary_mask] = color
             
-        if segment_type == "outline":
-            # Find perimeter contours using OpenCV
-            contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            # Draw only the boundary onto the overlay canvas (thickness=2)
-            cv2.drawContours(overlay, contours, -1, color, 2)
         # -----------------------------------
         
-        x_min, x_max = xs.min(), xs.max()
-        y_min, y_max = ys.min(), ys.max()
+        x_min, x_max = int(xs.min()), int(xs.max())
+        y_min, y_max = int(ys.min()), int(ys.max())
         
-        label_x = xs[ys == y_min].min()
+        label_x = int(xs[ys == y_min].min())
         
-        # Cache contour definitions if we need to draw sharp lines on top during Pass 2
+        # Outlines ("outline" and "both") are drawn solid on top of the blended image in Pass 2
         contours_to_draw = None
-        if segment_type == "both":
-            contours_to_draw, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if segment_type in ["outline", "both"]:
+            contours_to_draw, _ = cv2.findContours(binary_mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         
         processed_objects.append({
             'label': str(label),
@@ -580,11 +586,14 @@ def segment(image, masks, labels, bbox_flag=False, segment_type="fill"):
         })
 
     # --- 4. The Single Blend Operation ---
-    segmented_image = blend(image1=segmented_image, image2=overlay, alpha=0.75)
+    # Blend only where a mask was painted; the rest of the image keeps its original brightness.
+    painted = overlay.any(axis=2, keepdims=True)
+    blended = blend(image1=segmented_image, image2=overlay, alpha=0.75)
+    segmented_image = np.where(painted, blended, segmented_image)
 
     # --- 5. Pass 2: Annotate the Blended Image ---
     for obj in processed_objects:
-        # If segment_type is "both", layer the sharp solid outline right above the blend region
+        # For "outline" and "both", layer the sharp solid outline on top of the blended image
         if obj['contours'] is not None:
             cv2.drawContours(segmented_image, obj['contours'], -1, obj['color'], 2)
 

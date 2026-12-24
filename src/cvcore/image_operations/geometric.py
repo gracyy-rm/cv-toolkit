@@ -90,7 +90,7 @@ def crop(
 
     for name, value in values.items():
         # bool is a subclass of int
-        if type(value) is not int:
+        if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
             raise TypeError(
                 f"{name} must be an int, got {type(value).__name__}"
             )
@@ -226,7 +226,7 @@ def resize(
 
         new_width, new_height = size
 
-        if type(new_width) is not int or type(new_height) is not int:
+        if any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) for v in size):
             raise TypeError(
                 "Width and height must be integers."
             )
@@ -236,7 +236,7 @@ def resize(
                 "Width and height must be positive."
             )
 
-    elif type(size) is int:
+    elif isinstance(size, (int, np.integer)) and not isinstance(size, bool):
 
         if size <= 0:
             raise ValueError(
@@ -246,8 +246,8 @@ def resize(
         longest_side = max(original_width, original_height)
         resize_scale = size / longest_side
 
-        new_width = round(original_width * resize_scale)
-        new_height = round(original_height * resize_scale)
+        new_width = max(1, round(original_width * resize_scale))
+        new_height = max(1, round(original_height * resize_scale))
 
     else:
         raise TypeError(
@@ -344,9 +344,9 @@ def rotate(
             "Expected a 2D(grayscale)"
             "or 3D (color) image."
         )
-    if type(angle) is bool:
+    if isinstance(angle, bool):
         raise TypeError("angle cannot be booolean.")
-    if type(angle) not in [int,float]:
+    if not isinstance(angle, (int, float, np.integer, np.floating)):
         raise TypeError("angle must be an integer or float")
     if angle == 0:
         return image.copy()
@@ -373,8 +373,10 @@ def rotate(
     if expand:
         cos_theta = abs(M[0,0])
         sin_theta = abs(M[0,1])
-        new_w = int((h * sin_theta) + (w * cos_theta))
-        new_h = int((h * cos_theta) + (w * sin_theta))
+        # ceil (minus a tiny tolerance for float noise, e.g. 200.00000000000006 at 90 degrees)
+        # so that no corner of the rotated image is cut off
+        new_w = int(np.ceil((h * sin_theta) + (w * cos_theta) - 1e-6))
+        new_h = int(np.ceil((h * cos_theta) + (w * sin_theta) - 1e-6))
         M[0,2] += (new_w/2) - center[0]
         M[1,2] += (new_h/2) - center[1]
     else:
@@ -430,22 +432,23 @@ def flip(image,type="horizontal"):
     if image is None:
         raise ValueError("Image cannot be None.")
 
+    if not isinstance(image,np.ndarray):
+        raise TypeError(f"Expected np.ndarray, got {image.__class__.__name__}.")
     if image.ndim not in [2,3]:
         raise ValueError("Expected a 2D or 3D image.")
-    if not isinstance(image,np.ndarray):
-        raise TypeError(f"Expected np.ndarray, got {type(image)}.")
     
     #valdate mode
+    # (the parameter `type` shadows the builtin, so use __class__ here)
 
     if not isinstance(type,str):
-        raise TypeError(f"Expected mode to be a string, got {type(type)}.")
+        raise TypeError(f"Expected type to be a string, got {type.__class__.__name__}.")
     flip_map={
         "horizontal" : 1,
         "vertical" : 0,
         "both" : -1
     }
     if type not in flip_map:
-        raise ValueError(f"UNsupported mode. Avaliable optionss:{list(flip_map.keys())}.")
+        raise ValueError(f"Unsupported type '{type}'. Available options: {list(flip_map.keys())}.")
     #perform flippping
 
     flipped_image=cv2.flip(image,flip_map[type])
@@ -544,6 +547,10 @@ def translate(image,tx,ty,border_value=(0,0,0)):
         if not isinstance(border_value,(int,float)):
             raise TypeError("For grayscale images, border_value must be an int or float.")
     
+    # OpenCV reads a single number as (number, 0, 0, 0): repeat it so every channel is filled
+    if image.ndim == 3 and not isinstance(border_value, tuple):
+        border_value = (border_value,) * min(image.shape[2], 4)
+
     #get image dimensions
     height,width=image.shape[:2]
 
@@ -579,7 +586,7 @@ def pad(image,top,bottom,left,right,pad_type="constant",value=0):
     right : int
         Number of pixels to pad on the right.
     pad_type : str, default="constant"
-        Padding type. Options are "constant", "edge", "reflect", or "symmetric".
+        Padding type. Options are "constant", "replicate", "reflect", or "wrap".
     value : int, float, or tuple, default=0
         used only wehn pad_type="constant".
         Grayscale :
@@ -615,7 +622,7 @@ def pad(image,top,bottom,left,right,pad_type="constant",value=0):
             raise ValueError(f"{name} must be non-negative, got {value_pad}.")
         
     #validate mode
-        pad_map = {
+    pad_map = {
 
         "constant": cv2.BORDER_CONSTANT,
 
@@ -666,6 +673,10 @@ def pad(image,top,bottom,left,right,pad_type="constant",value=0):
         else:
             if not isinstance(value,(int,float)):
                 raise TypeError("For grayscale images, value must be an int or float.")
+    # OpenCV reads a single number as (number, 0, 0, 0): repeat it so every channel is filled
+    if pad_type == "constant" and image.ndim == 3 and not isinstance(value, tuple):
+        value = (value,) * min(image.shape[2], 4)
+
     #add padding 
     padded_image=cv2.copyMakeBorder(
         image,

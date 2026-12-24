@@ -1,9 +1,9 @@
 {
-    "image_path": "assets/images/truck.jpg",
+    "image_path": "../assets/images/truck.jpg",
     "image_width": 3024,
     "image_height": 3015,
     "predictions": [
-        "Night"
+        "Vehicle"
     ],
     "confidence_scores": [
         0.97

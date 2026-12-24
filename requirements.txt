@@ -1,1 +1,7 @@
+numpy
+pillow
+matplotlib
+pandas
 tabulate
+opencv-python
+tqdm

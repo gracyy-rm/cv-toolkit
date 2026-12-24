@@ -39,9 +39,9 @@ def load_image(image_path,mode='color'):
         raise FileNotFoundError(f"Could not open or find the image at: {string_path}")
     if mode == "color":
         image = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
-    elif mode == "unchanged" and image.shape[-1] == 4:
+    elif mode == "unchanged" and image.ndim == 3 and image.shape[2] == 4:
         image=cv2.cvtColor(image, cv2.COLOR_BGRA2RGBA)
-    elif mode == "unchanged" and image.shape[-1] == 3:
+    elif mode == "unchanged" and image.ndim == 3 and image.shape[2] == 3:
         image=cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
     return image
 '''Summary of what happens by default:
@@ -58,6 +58,7 @@ Default Matrix Dimensions: 3D array (Height, Width, 3)
 def save_image(image_path,image):
     """
     Saves a Numpy image array to a file path, handling color space and data types.
+    Float images are expected in the range 0-1 and are scaled to 0-255.
 
     Args:
         image_path (str or pathlib.Path): The path to save the image to.
@@ -68,16 +69,16 @@ def save_image(image_path,image):
     
     """
     if not isinstance(image_path, (str,Path)):
+        raise TypeError("image_path must be a string or pathlib.Path object.")
+    if not isinstance(image, np.ndarray):
         raise TypeError(f"Expected image to be a np.ndarray, but got {type(image)}")
     string_path=str(image_path)
 
     if np.issubdtype(image.dtype, np.floating):
-        save_ready_image = (image*255.0).astype(np.unit8)
+        save_ready_image = (np.clip(image, 0.0, 1.0)*255.0).round().astype(np.uint8)
     else:
         save_ready_image=image.copy()
-    if len(save_ready_image.shape)==2:
-        success = cv2.imwrite(string_path, save_ready_image)
-    else:
+    if save_ready_image.ndim == 3:
         channels = save_ready_image.shape[-1]
         if channels == 3:
             save_ready_image = cv2.cvtColor(save_ready_image, cv2.COLOR_RGB2BGR)
@@ -85,7 +86,7 @@ def save_image(image_path,image):
             save_ready_image = cv2.cvtColor(save_ready_image, cv2.COLOR_RGBA2BGRA)
     success=cv2.imwrite(string_path, save_ready_image)
     if not success:
-        return IOError(f"Failed to write image to diks at: {string_path}")
+        raise IOError(f"Failed to write image to disk at: {string_path}")
     return True
 
 
@@ -376,6 +377,9 @@ def image_statistics(image: np.ndarray) -> dict:
     """
     Compute intensity statistics for an image.
 
+    The dark / bright pixel percentages use 50/255 and 205/255 of the data type's
+    range (uint8: <50 and >205, uint16: scaled, float images in 0-1: scaled).
+
     Parameters
     ----------
     image : np.ndarray
@@ -416,9 +420,19 @@ def image_statistics(image: np.ndarray) -> dict:
     # =========================
 
     if image.ndim == 3:
-        gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+        # cv2 cannot convert float64 images
+        gray = cv2.cvtColor(image.astype(np.float32) if image.dtype == np.float64 else image, cv2.COLOR_RGB2GRAY)
     else:
         gray = image
+
+    # "dark" / "bright" are 50/255 and 205/255 of the intensity range of the data type:
+    # uint8 -> 0-255, uint16 -> 0-65535, float -> 0-1 (or 0-255 if the values exceed 1).
+    if np.issubdtype(gray.dtype, np.integer):
+        value_range = float(np.iinfo(gray.dtype).max)
+    else:
+        value_range = 1.0 if float(np.max(gray)) <= 1.0 else 255.0
+    dark_limit = 50 / 255 * value_range
+    bright_limit = 205 / 255 * value_range
 
     # =========================
     # Compute Statistics
@@ -434,8 +448,8 @@ def image_statistics(image: np.ndarray) -> dict:
         "min_intensity": min_intensity,
         "max_intensity": max_intensity,
         "dynamic_range": max_intensity - min_intensity,
-        "dark_pixel_percentage": np.sum(gray < 50) / gray.size * 100,
-        "bright_pixel_percentage": np.sum(gray > 205) / gray.size * 100,
+        "dark_pixel_percentage": np.sum(gray < dark_limit) / gray.size * 100,
+        "bright_pixel_percentage": np.sum(gray > bright_limit) / gray.size * 100,
     }
 
     return statistics

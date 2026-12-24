@@ -368,8 +368,8 @@ def detect_edge(
         - "sobel"
         - "canny"
         - "laplacian"
-    kernal_size : int, default = 3
-        Kernal size used by Sobel and Laplacian.
+    kernel_size : int, default = 3
+        Kernel size used by Sobel and Laplacian.
         Must be:
         - Positive
         - Odd integer
@@ -412,7 +412,7 @@ def detect_edge(
     }
 
     if method not in valid_methods:
-        raise ValueError("Unsupported method. Available options: {list(valid_methods)}.")
+        raise ValueError(f"Unsupported method. Available options: {list(valid_methods)}.")
     
     #validate kernel_size
 
@@ -499,7 +499,7 @@ def detect_edge(
                         
 #blend()
     
-def blend(image1, image2, alpha):
+def blend(image1, image2, alpha=0.5):
 
     """
     Blend two images together using weighted averaging.
@@ -537,6 +537,8 @@ def blend(image1, image2, alpha):
         raise TypeError(f"Expected np.ndarray, got {type(image1)} and {type(image2)}.")
     if image1.shape != image2.shape:
         raise ValueError("Image shapes do not match.")
+    if image1.dtype != image2.dtype:
+        raise ValueError(f"Image dtypes do not match: {image1.dtype} and {image2.dtype}.")
     #validate alpha
     if not isinstance(alpha, (int,float)):
         raise TypeError(f"Expected alpha to be int or float, got {type(alpha)}.")
