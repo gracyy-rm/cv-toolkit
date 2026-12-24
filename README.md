@@ -6,6 +6,8 @@
 
 `cvcore` is a Python toolkit for classification, object detection and instance segmentation. It reads your ground truth and predictions from JSON files, computes the metrics, and shows you the images behind the numbers. It also includes everyday image operations and plotting helpers.
 
+I use its detection evaluator in my [road damage detection project](https://github.com/gracyy-rm/Road_damage_object_detection) to compare YOLOv8 and RT-DETR models.
+
 ![Detection results: ground truth on the left, predictions with confidence scores on the right](assets/readme/detection.jpg)
 
 ## Contents
