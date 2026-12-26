@@ -8,8 +8,6 @@
 
 I use its detection evaluator in my [road damage detection project](https://github.com/gracyy-rm/Road_damage_object_detection) to compare YOLOv8 and RT-DETR models.
 
-![Detection results: ground truth on the left, predictions with confidence scores on the right](assets/readme/detection.jpg)
-
 ## Contents
 
 - [Why cvcore](#why-cvcore)
@@ -32,7 +30,7 @@ A single score tells you how good a model is, but not what to fix. `cvcore` help
 
 | You want to | cvcore gives you |
 | --- | --- |
-| Measure a model | Precision, recall, F1, accuracy, AP, mAP@0.5, mAP@0.5:0.95, IoU and Dice |
+| Measure a model | Precision, recall, F1, accuracy, AP, mAP@0.5, mAP@0.5:0.95, IoU, Dice, and boundary precision, recall and F1 |
 | Choose a confidence threshold | Metrics reported across a range of thresholds |
 | Find weak classes | Per-class breakdowns |
 | Inspect failures | Filtering by metric, and side-by-side ground truth and prediction plots |
@@ -155,7 +153,7 @@ A class with no ground-truth objects has no AP and is left out of the mean.
 
 ## Segmentation
 
-Instance-level matching (IoU, Dice or IoS) with AP and mAP, plus pixel-level metrics. Masks can be polygons or image files.
+Instance-level matching (IoU, Dice or IoS) with AP and mAP, plus pixel-level metrics. Boundary precision, recall and F1 score how well the edges line up, within a tolerance in pixels. Masks can be polygons or image files.
 
 ![Segmentation results: ground truth, predictions and an error map of true positives, false positives and false negatives](assets/readme/segmentation.jpg)
 
@@ -166,6 +164,7 @@ evaluator = SegDatasetEvaluator("../assets/segmentation/gt", "../assets/segmenta
 evaluator.get_stat()
 
 print(evaluator.worst(n=3))                  # images with the lowest IoU
+print(evaluator.worst(n=3, metric="boundary_f1"))    # images with the poorest edges
 print(evaluator.group_stat(by="weather"))    # IoU grouped by a ground-truth attribute
 
 evaluator.plot_worst(n=2, confidence_threshold=0.25)
@@ -173,11 +172,11 @@ evaluator.plot_worst(n=2, confidence_threshold=0.25)
 
 Sample data results:
 
-| mAP@0.5 | mAP@0.5:0.95 | Pooled pixel IoU | Pooled pixel Dice |
-| ---: | ---: | ---: | ---: |
-| 0.8558 | 0.5535 | 0.8749 | 0.9333 |
+| mAP@0.5 | mAP@0.5:0.95 | Pooled pixel IoU | Pooled pixel Dice | Boundary F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.8558 | 0.5535 | 0.8749 | 0.9333 | 0.6016 |
 
-Pixel values are at confidence 0.25.
+Pixel and boundary values are at confidence 0.25. The boundary tolerance is the default, 0.8% of the image diagonal (6 px here).
 
 ## Image operations
 
